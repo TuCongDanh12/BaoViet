@@ -26,6 +26,8 @@ describe("sanitize helpers", () => {
     expect(normalizePhoneHref("+84 912-345-678")).toBe("tel:+84912345678");
     expect(normalizeExternalHref("Bổ sung sau")).toBeNull();
     expect(normalizeExternalHref("javascript:alert(1)")).toBeNull();
+    expect(normalizeExternalHref("http://zalo.me/0912345678")).toBeNull();
+    expect(extractGoogleMapsUrl("http://maps.google.com/maps?q=Gia+Lai")).toBeNull();
     expect(normalizeExternalHref("https://zalo.me/0912345678")).toBe("https://zalo.me/0912345678");
   });
 

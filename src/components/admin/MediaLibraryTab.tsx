@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Film, Image as ImageIcon, Loader2, Plus, Trash2, Upload } from "lucide-react";
+import { sortMediaItemsForDisplay } from "@/lib/cms-utils";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { uploadMediaFile } from "@/lib/supabase/storage";
 import type { MediaItem } from "@/types/cms";
@@ -69,7 +70,7 @@ export function MediaLibraryTab({
           description: description.trim(),
           media_url: mediaUrl.trim(),
           thumbnail_url: "",
-          sort_order: items.length + 1,
+          sort_order: 0,
         })
         .select("*")
         .single();
@@ -78,7 +79,7 @@ export function MediaLibraryTab({
         onError(`Không thể lưu mục mới: ${error?.message ?? ""}`);
         return;
       }
-      setItems((prev) => [data as MediaItem, ...prev]);
+      setItems((prev) => sortMediaItemsForDisplay([data as MediaItem, ...prev]));
       setTitle("");
       setDescription("");
       setMediaUrl("");

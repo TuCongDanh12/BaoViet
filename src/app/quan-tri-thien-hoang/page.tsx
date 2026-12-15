@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AdminDashboard } from "@/components/admin/AdminDashboard";
 import { AdminLoginForm } from "@/components/admin/AdminLoginForm";
+import { resolveRowsOrFallback, sortMediaItemsForDisplay } from "@/lib/data";
 import { DEFAULT_LANDING_DATA } from "@/lib/defaults";
 import { hasSupabaseEnv } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -68,25 +69,36 @@ export default async function AdminPage() {
       supabase
         .from("media_items")
         .select("*")
-        .order("sort_order", { ascending: true })
-        .order("published_date", { ascending: false }),
+        .order("published_date", { ascending: false })
+        .order("created_at", { ascending: false })
+        .order("sort_order", { ascending: true }),
       supabase.from("faqs").select("*").order("sort_order", { ascending: true }),
       supabase.from("leads").select("*").order("created_at", { ascending: false }),
     ]);
 
   const settings =
-    (settingsRes.data as SiteSettings | null) ?? DEFAULT_LANDING_DATA.settings;
-  const advisors =
-    advisorsRes.data && advisorsRes.data.length > 0
-      ? (advisorsRes.data as Advisor[])
-      : DEFAULT_LANDING_DATA.advisors;
-  const solutions =
-    solutionsRes.data && solutionsRes.data.length > 0
-      ? (solutionsRes.data as Solution[])
-      : DEFAULT_LANDING_DATA.solutions;
-  const mediaItems = (mediaRes.data as MediaItem[] | null) ?? [];
-  const faqs = (faqsRes.data as FaqItem[] | null) ?? [];
-  const leads = (leadsRes.data as LeadItem[] | null) ?? [];
+    !settingsRes.error && settingsRes.data
+      ? (settingsRes.data as SiteSettings)
+      : DEFAULT_LANDING_DATA.settings;
+  const advisors = resolveRowsOrFallback(
+    advisorsRes as { data: Advisor[] | null; error: unknown },
+    DEFAULT_LANDING_DATA.advisors
+  );
+  const solutions = resolveRowsOrFallback(
+    solutionsRes as { data: Solution[] | null; error: unknown },
+    DEFAULT_LANDING_DATA.solutions
+  );
+  const mediaItems = sortMediaItemsForDisplay(
+    resolveRowsOrFallback(mediaRes as { data: MediaItem[] | null; error: unknown }, [])
+  );
+  const faqs = resolveRowsOrFallback(
+    faqsRes as { data: FaqItem[] | null; error: unknown },
+    []
+  );
+  const leads = resolveRowsOrFallback(
+    leadsRes as { data: LeadItem[] | null; error: unknown },
+    []
+  );
 
   return (
     <AdminDashboard

@@ -30,7 +30,7 @@ export function normalizeExternalHref(url: string | null | undefined): string | 
   const trimmed = (url ?? "").trim();
   try {
     const parsed = new URL(trimmed);
-    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+    if (parsed.protocol === "https:") {
       return parsed.toString();
     }
     return null;

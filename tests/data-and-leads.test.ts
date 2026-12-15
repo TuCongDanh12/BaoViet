@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { DEFAULT_LANDING_DATA } from "@/lib/defaults";
-import { getLandingPageData } from "@/lib/data";
+import { getLandingPageData, resolveRowsOrFallback, sortMediaItemsForDisplay } from "@/lib/data";
 import { validateMediaUploadFile } from "@/lib/supabase/storage";
 import { POST } from "@/app/api/leads/route";
 
@@ -64,5 +64,38 @@ describe("data loader, upload validator, and leads API", () => {
     const json = (await goodRes.json()) as { ok: boolean; error: string };
     expect(json.ok).toBe(false);
     expect(json.error).toContain("Supabase");
+  });
+
+  it("preserves intentionally empty tables instead of resurrecting defaults", () => {
+    const emptyOk = resolveRowsOrFallback(
+      { data: [], error: null },
+      DEFAULT_LANDING_DATA.mediaItems
+    );
+    expect(emptyOk).toEqual([]);
+
+    const errored = resolveRowsOrFallback(
+      { data: null, error: new Error("db error") },
+      DEFAULT_LANDING_DATA.mediaItems
+    );
+    expect(errored).toEqual(DEFAULT_LANDING_DATA.mediaItems);
+  });
+
+  it("orders newer media items ahead of older seeded items", () => {
+    const older = {
+      ...DEFAULT_LANDING_DATA.mediaItems[3],
+      id: "old",
+      published_date: "2021-07-01",
+      sort_order: 4,
+    };
+    const newer = {
+      ...DEFAULT_LANDING_DATA.mediaItems[0],
+      id: "new",
+      published_date: "2026-12-15",
+      sort_order: 7,
+    };
+    expect(sortMediaItemsForDisplay([older, newer]).map((m) => m.id)).toEqual([
+      "new",
+      "old",
+    ]);
   });
 });

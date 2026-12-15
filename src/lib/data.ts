@@ -1,3 +1,4 @@
+import { resolveRowsOrFallback, sortMediaItemsForDisplay } from "@/lib/cms-utils";
 import { DEFAULT_LANDING_DATA } from "@/lib/defaults";
 import { createSupabaseAnonClient } from "@/lib/supabase/server";
 import type {
@@ -8,6 +9,8 @@ import type {
   SiteSettings,
   Solution,
 } from "@/types/cms";
+
+export { resolveRowsOrFallback, sortMediaItemsForDisplay };
 
 export async function getLandingPageData(): Promise<LandingPageData> {
   const supabase = createSupabaseAnonClient();
@@ -28,30 +31,38 @@ export async function getLandingPageData(): Promise<LandingPageData> {
         supabase
           .from("media_items")
           .select("*")
-          .order("sort_order", { ascending: true })
-          .order("published_date", { ascending: false }),
+          .order("published_date", { ascending: false })
+          .order("created_at", { ascending: false })
+          .order("sort_order", { ascending: true }),
         supabase.from("faqs").select("*").order("sort_order", { ascending: true }),
       ]);
 
-    const settings = (settingsRes.data as SiteSettings | null) ?? DEFAULT_LANDING_DATA.settings;
-    const advisors =
-      advisorsRes.data && advisorsRes.data.length > 0
-        ? (advisorsRes.data as Advisor[])
-        : DEFAULT_LANDING_DATA.advisors;
-    const solutions =
-      solutionsRes.data && solutionsRes.data.length > 0
-        ? (solutionsRes.data as Solution[])
-        : DEFAULT_LANDING_DATA.solutions;
-    const mediaItems =
-      mediaRes.data && mediaRes.data.length > 0
-        ? (mediaRes.data as MediaItem[])
-        : DEFAULT_LANDING_DATA.mediaItems;
-    const faqs =
-      faqsRes.data && faqsRes.data.length > 0
-        ? (faqsRes.data as FaqItem[])
-        : DEFAULT_LANDING_DATA.faqs;
+    const settings =
+      !settingsRes.error && settingsRes.data
+        ? (settingsRes.data as SiteSettings)
+        : DEFAULT_LANDING_DATA.settings;
 
-    return { settings, advisors, solutions, mediaItems, faqs };
+    return {
+      settings,
+      advisors: resolveRowsOrFallback(
+        advisorsRes as { data: Advisor[] | null; error: unknown },
+        DEFAULT_LANDING_DATA.advisors
+      ),
+      solutions: resolveRowsOrFallback(
+        solutionsRes as { data: Solution[] | null; error: unknown },
+        DEFAULT_LANDING_DATA.solutions
+      ),
+      mediaItems: sortMediaItemsForDisplay(
+        resolveRowsOrFallback(
+          mediaRes as { data: MediaItem[] | null; error: unknown },
+          DEFAULT_LANDING_DATA.mediaItems
+        )
+      ),
+      faqs: resolveRowsOrFallback(
+        faqsRes as { data: FaqItem[] | null; error: unknown },
+        DEFAULT_LANDING_DATA.faqs
+      ),
+    };
   } catch {
     return DEFAULT_LANDING_DATA;
   }
